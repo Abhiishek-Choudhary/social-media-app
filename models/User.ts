@@ -18,10 +18,7 @@ const UserSchema = new Schema<IUser>({
     type: [String], // list of user emails
     default: [],
   },
-  following: {
-    type: [String], // list of user emails
-    default: [],
-  },
+  following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], // _ids
 });
 
 export default models.User || model<IUser>('User', UserSchema);

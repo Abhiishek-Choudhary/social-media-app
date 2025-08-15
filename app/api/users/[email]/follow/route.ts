@@ -1,5 +1,4 @@
 // app/api/users/[email]/follow/route.ts
-
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
@@ -21,9 +20,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing emails" }, { status: 400 });
   }
 
+  const followerUser = await User.findOne({ email: followerEmail });
+  const targetUser = await User.findOne({ email: targetEmail });
+
+  if (!followerUser || !targetUser) {
+    return NextResponse.json({ error: "Users not found" }, { status: 404 });
+  }
+
+  // Add follower to target's followers
   await User.updateOne(
     { email: targetEmail },
     { $addToSet: { followers: followerEmail } }
+  );
+
+  // Add target user to follower's following list
+  await User.updateOne(
+    { email: followerEmail },
+    { $addToSet: { following: targetUser._id } }
   );
 
   return NextResponse.json({ message: "Followed successfully" });
@@ -39,9 +52,22 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Missing emails" }, { status: 400 });
   }
 
+  const targetUser = await User.findOne({ email: targetEmail });
+
+  if (!targetUser) {
+    return NextResponse.json({ error: "Target user not found" }, { status: 404 });
+  }
+
+  // Remove follower from target's followers
   await User.updateOne(
     { email: targetEmail },
     { $pull: { followers: followerEmail } }
+  );
+
+  // Remove target user from follower's following
+  await User.updateOne(
+    { email: followerEmail },
+    { $pull: { following: targetUser._id } }
   );
 
   return NextResponse.json({ message: "Unfollowed successfully" });

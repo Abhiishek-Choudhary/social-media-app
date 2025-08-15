@@ -1,27 +1,45 @@
-// context/SocketContext.tsx
 "use client";
-import { createContext, useContext, useEffect, useRef } from "react";
+
+import { createContext, useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
 const SocketContext = createContext<Socket | null>(null);
 
-export const SocketProvider = ({ children, email }: { children: React.ReactNode; email: string }) => {
-  const socketRef = useRef<Socket | null>(null);
+export const SocketProvider = ({
+  children,
+  email,
+}: {
+  children: React.ReactNode;
+  email: string;
+}) => {
+  const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
-    const socket = io("/", { path: "/api/socket" });
-    socket.emit("join", { email });
-    socketRef.current = socket;
+    // Initialize server-side Socket.IO (wake up API route)
+    fetch("/api/socket");
+
+    const newSocket = io("/", {
+      path: "/api/socket",
+    });
+
+    newSocket.on("connect", () => {
+      console.log("✅ Socket connected");
+      newSocket.emit("join", { email });
+    });
+
+    newSocket.on("connect_error", (err) => {
+      console.error("Socket connection error:", err);
+    });
+
+    setSocket(newSocket);
 
     return () => {
-      socket.disconnect();
+      newSocket.disconnect();
     };
   }, [email]);
 
   return (
-    <SocketContext.Provider value={socketRef.current}>
-      {children}
-    </SocketContext.Provider>
+    <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>
   );
 };
 

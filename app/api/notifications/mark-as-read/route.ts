@@ -6,13 +6,18 @@ import { NextResponse } from "next/server";
 
 export async function POST() {
   await connectDB();
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
   await Notification.updateMany(
-    { recipientEmail: session.user.email, read: false },
+    {
+      recipientEmail: session.user.email,
+      read: false,
+      type: { $in: ["like", "comment", "message"] },
+    },
     { $set: { read: true } }
   );
 
